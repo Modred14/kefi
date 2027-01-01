@@ -121,7 +121,7 @@ Both services are free and need an account. No paid service is introduced.
 - **Limit of the guarantee**: if a run dies after the provider accepts but before it is recorded, a retry can send twice. Exactly-once delivery is not possible. Kefi prevents duplicates under normal operation.
 - **Retries**: network, 429 and 5xx retry after 1, 5 and 15 min, never past the expiry time.
 - **Dead subscriptions**: 404 or 410 marks the subscription revoked.
-- **No backlog**: each occurrence has `expires_at` (default due + 20 min). Older ones become `expired`, unsent.
+- **No backlog**: each occurrence has `expires_at` (default due + 35 min, longer than the sweep interval). Older ones become `expired`, unsent.
 - **Routine edits**: pending rows from an older `schedule_version` are cancelled.
 - **Bundling**: reminders due together become one message. A bundle links to a page listing each item.
 - **Channels**: one primary channel. Fallback only on a provider error, to avoid double buzzing.
@@ -153,7 +153,7 @@ Versions that resolved together in a lockfile-only install on 2027-01-01 (not ye
 |---|---|
 | next | 16.5.3 (Node >= 20.9) |
 | react, react-dom | 19.3.1 |
-| tailwindcss | 4.3.5 |
+| tailwindcss | 4.3.3 (from your scaffold) |
 | drizzle-orm / drizzle-kit | 0.45.4 / 0.31.11 (1.0 is still beta) |
 | @neondatabase/serverless | 1.2.2 |
 | next-auth / @auth/drizzle-adapter | 5.0.0-beta.32 / 1.11.3 |
@@ -162,7 +162,7 @@ Versions that resolved together in a lockfile-only install on 2027-01-01 (not ye
 | framer-motion / recharts / lucide-react | 15.1.0 / 3.11.3 / 1.98.0 |
 | zod | 4.6.7 |
 | vitest | 5.1.2 (Node ^22.12, ^24 or >= 26) |
-| eslint / eslint-config-next | 9.39.5 / 16.5.3 |
+| eslint / eslint-config-next | 10.x (from your scaffold) / 16.5.3 |
 
 Use Node 22 LTS or 24.
 
@@ -184,7 +184,7 @@ Every user-owned table has `user_id` (FK), `created_at`, `updated_at`.
 | push_subscriptions | endpoint unique, p256dh, auth (encrypted), device label, revoked_at | 1 |
 | telegram_connections | user_id unique, chat_id unique, revoked_at | 1 |
 | telegram_link_tokens | token_hash unique, expires_at, used_at | 1 |
-| notification_schedules | type, source, local time, weekdays, interval rules, version, enabled | 1, 6 |
+| notification_schedules | type, source, local time, weekdays, interval rules, version, enabled | 6 |
 | notification_occurrences | dedupe_key unique per user, routine_date, due_at, expires_at, status, lease_until, response token hash, response; index (status, due_at) | 1, 6 |
 | notification_attempts | occurrence_id, channel, target, attempt_no (unique together), result, error | 1 |
 | routine_activities | title, start_time, duration, weekdays, position, reminder options, habit_id, archived_at | 4 |

@@ -1,9 +1,6 @@
-import Image from "next/image";
+import TestScreen from "@/components/notifications/TestScreen";
 
+// Phase 1: the notification test screen. The dashboard replaces it in Phase 3.
 export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      
-    </div>
-  );
+  return <TestScreen />;
 }
