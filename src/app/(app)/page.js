@@ -1,17 +1,14 @@
-import { Card, LinkRow, Page } from "@/components/ui";
+import Dashboard from "@/components/dashboard/Dashboard";
+import { loadDashboard } from "@/lib/dashboard";
+import { ensureDefaults } from "@/lib/defaults";
 import { requirePageUser } from "@/lib/session";
 
-// The dashboard replaces this in Phase 3.
 export default async function Home() {
-  const { user } = await requirePageUser();
-  return (
-    <Page title="Kefi" subtitle={user.name ? `Signed in as ${user.name}` : undefined}>
-      <Card title="Your dashboard is not built yet">
-        <p className="text-sm text-muted">It arrives in Phase 3. Notifications already work from here.</p>
-        <div className="mt-2">
-          <LinkRow href="/settings/notifications" label="Notifications" detail="Subscribe this device and send a test" />
-        </div>
-      </Card>
-    </Page>
-  );
+  const { db, user } = await requirePageUser();
+  await ensureDefaults(db, user.id);
+  const now = new Date();
+  const data = await loadDashboard(db, user.id, now);
+  const name = user.name?.split(" ")[0] ?? "";
+  // The key resets the screen's local state when a new day starts.
+  return <Dashboard key={data.date} data={data} name={name} serverNow={now.getTime()} />;
 }

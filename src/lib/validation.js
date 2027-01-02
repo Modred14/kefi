@@ -53,3 +53,21 @@ export const profileSchema = z
   })
   .partial()
   .refine((value) => Object.keys(value).length > 0, "Nothing to save");
+
+const day = z.iso.date();
+const position = z.number().int().min(1).max(3);
+
+export const progressSchema = z.object({
+  habitId: z.uuid(),
+  date: day,
+  amount: z.number().int().min(1).max(600),
+  requestId: z.uuid(),
+});
+export const undoSchema = progressSchema.pick({ habitId: true, date: true });
+export const prioritySchema = z.object({
+  date: day,
+  position,
+  title: z.string().trim().min(1, "Type the priority first").max(120),
+  done: z.boolean(),
+});
+export const prioritySlotSchema = prioritySchema.pick({ date: true, position: true });
