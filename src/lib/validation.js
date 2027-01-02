@@ -24,11 +24,32 @@ export const subscriptionSchema = z.object({
   deviceLabel: z.string().trim().min(1).max(60),
 });
 
-export const unsubscribeSchema = z.object({ id: z.uuid() });
+// By id from the device list, or by endpoint when this device signs out.
+export const unsubscribeSchema = z.union([z.object({ id: z.uuid() }), z.object({ endpoint })]);
 export const channelSchema = z.object({ channel: z.enum(["push", "telegram"]) });
 export const testSchema = z.object({
   channel: z.enum(["push", "telegram"]),
   mode: z.enum(["now", "delayed"]),
   requestId: z.uuid(),
 });
-export const secretSchema = z.object({ secret: z.string().min(1).max(500) });
+
+const timezone = z
+  .string()
+  .max(64)
+  .refine((value) => {
+    try {
+      new Intl.DateTimeFormat("en-GB", { timeZone: value });
+      return /^[A-Za-z]/.test(value);
+    } catch {
+      return false;
+    }
+  }, "Unknown timezone");
+
+export const profileSchema = z
+  .object({
+    name: z.string().trim().min(1, "Enter your name").max(60),
+    timezone,
+    theme: z.enum(["dark", "light"]),
+  })
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, "Nothing to save");

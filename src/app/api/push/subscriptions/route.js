@@ -1,15 +1,11 @@
 import { and, eq } from "drizzle-orm";
-import { json, protectedRoute, readBody } from "@/lib/api";
+import { ApiError, json, protectedRoute, readBody } from "@/lib/api";
 import { encrypt } from "@/lib/crypto";
-import { getDb } from "@/lib/db/client";
 import { pushSubscriptions } from "@/lib/db/schema";
-import { ensureOwner } from "@/lib/owner";
 import { subscriptionSchema, unsubscribeSchema } from "@/lib/validation";
 
-export const POST = protectedRoute(async (request) => {
+export const POST = protectedRoute(async (request, { db, userId }) => {
   const { endpoint, keys, deviceLabel } = await readBody(request, subscriptionSchema);
-  const db = getDb();
-  const userId = await ensureOwner(db);
   const values = {
     userId,
     deviceLabel,
@@ -18,20 +14,21 @@ export const POST = protectedRoute(async (request) => {
     revokedAt: null,
     updatedAt: new Date(),
   };
-  await db
+  const [saved] = await db
     .insert(pushSubscriptions)
     .values({ endpoint, ...values })
-    .onConflictDoUpdate({ target: pushSubscriptions.endpoint, set: values });
+    .onConflictDoUpdate({ target: pushSubscriptions.endpoint, set: values, setWhere: eq(pushSubscriptions.userId, userId) })
+    .returning({ id: pushSubscriptions.id });
+  if (!saved) throw new ApiError(409, "This browser is subscribed under another account. Remove it there first.");
   return json({ ok: true });
 });
 
-export const DELETE = protectedRoute(async (request) => {
-  const { id } = await readBody(request, unsubscribeSchema);
-  const db = getDb();
-  const userId = await ensureOwner(db);
+export const DELETE = protectedRoute(async (request, { db, userId }) => {
+  const { id, endpoint } = await readBody(request, unsubscribeSchema);
+  const match = id ? eq(pushSubscriptions.id, id) : eq(pushSubscriptions.endpoint, endpoint);
   await db
     .update(pushSubscriptions)
     .set({ revokedAt: new Date(), updatedAt: new Date() })
-    .where(and(eq(pushSubscriptions.id, id), eq(pushSubscriptions.userId, userId)));
+    .where(and(match, eq(pushSubscriptions.userId, userId)));
   return json({ ok: true });
 });

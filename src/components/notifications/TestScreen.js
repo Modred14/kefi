@@ -1,16 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api, readDevice, subscribeDevice } from "./browser";
 import History from "./History";
-import SetupGate from "./SetupGate";
-import { Button, Card, Row } from "./ui";
+import { Button, Card, Row } from "@/components/ui";
 
 const CHANNELS = { push: "Web Push", telegram: "Telegram" };
 
 export default function TestScreen() {
-  const [view, setView] = useState("loading"); // loading | locked | ready | error
+  const [view, setView] = useState("loading"); // loading | ready | error
   const [status, setStatus] = useState(null);
   const [device, setDevice] = useState(null);
   const [busy, setBusy] = useState("");
@@ -28,11 +28,8 @@ export default function TestScreen() {
       if (nextStatus.telegram) setTelegramLink("");
       setView("ready");
     } catch (error) {
-      if (error.status === 401) setView("locked");
-      else {
-        setMessage({ tone: "bad", text: error.message });
-        setView((current) => (current === "ready" ? current : "error"));
-      }
+      setMessage({ tone: "bad", text: error.message });
+      setView((current) => (current === "ready" ? current : "error"));
     }
   }, []);
 
@@ -99,29 +96,32 @@ export default function TestScreen() {
 
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-4">
-      <header className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Kefi</h1>
-          <p className="text-sm text-zinc-400">Notification test</p>
-        </div>
-        <Link href="/install" className="flex min-h-11 items-center text-sm text-emerald-300 underline">
-          iPhone install guide
-        </Link>
+      <Link href="/settings" className="-ml-1 inline-flex min-h-11 items-center gap-1 text-sm text-accent-text">
+        <ChevronLeft size={18} aria-hidden="true" />
+        Settings
+      </Link>
+      <header>
+        <h1 className="text-xl font-semibold">Notifications</h1>
+        <p className="text-sm text-muted">
+          Channels, tests and delivery log.{" "}
+          <Link href="/install" className="text-accent-text underline">
+            iPhone install guide
+          </Link>
+        </p>
       </header>
 
-      <p role="status" aria-live="polite" className={`text-sm ${message?.tone === "bad" ? "text-red-300" : "text-emerald-300"}`}>
+      <p role="status" aria-live="polite" className={`text-sm ${message?.tone === "bad" ? "text-danger" : "text-accent-text"}`}>
         {message?.text}
       </p>
 
-      {view === "loading" && <p className="text-sm text-zinc-400">Loading...</p>}
+      {view === "loading" && <p className="text-sm text-muted">Loading...</p>}
       {view === "error" && <Button onClick={refresh}>Try again</Button>}
-      {view === "locked" && <SetupGate onUnlocked={refresh} />}
 
       {ready && (missing.length > 0 || status.databaseError) && (
         <Card title="Setup is incomplete">
-          {status.databaseError && <p className="text-sm text-red-300">{status.databaseError}</p>}
+          {status.databaseError && <p className="text-sm text-danger">{status.databaseError}</p>}
           {missing.map(([group, names]) => (
-            <p key={group} className="break-words text-sm text-zinc-300">
+            <p key={group} className="break-words text-sm text-fg">
               {group}: {names.join(", ")}
             </p>
           ))}
@@ -144,7 +144,7 @@ export default function TestScreen() {
                 tone={status.lastAttempt?.error ? "bad" : "neutral"}
               />
             </dl>
-            <p className="mt-2 text-xs text-zinc-400">
+            <p className="mt-2 text-xs text-muted">
               Accepted means Apple or Telegram took the message. It does not prove your phone or watch showed it.
             </p>
           </Card>
@@ -171,14 +171,14 @@ export default function TestScreen() {
             >
               Send a {CHANNELS[status.channel]} test in 2 minutes
             </Button>
-            {!hasTarget[status.channel] && <p className="mt-2 text-sm text-zinc-400">Set up {CHANNELS[status.channel]} below first.</p>}
+            {!hasTarget[status.channel] && <p className="mt-2 text-sm text-muted">Set up {CHANNELS[status.channel]} below first.</p>}
           </Card>
 
           <Card title="Web Push">
             {needsInstall && (
-              <p className="mb-3 text-sm text-amber-200">On iPhone, add Kefi to your Home Screen and open it from there first.</p>
+              <p className="mb-3 text-sm text-warn">On iPhone, add Kefi to your Home Screen and open it from there first.</p>
             )}
-            {!device.supported && !needsInstall && <p className="mb-3 text-sm text-amber-200">This browser does not support Web Push.</p>}
+            {!device.supported && !needsInstall && <p className="mb-3 text-sm text-warn">This browser does not support Web Push.</p>}
             <div className="space-y-2">
               {!thisDevice && (
                 <Button
@@ -203,7 +203,7 @@ export default function TestScreen() {
                     </span>
                     <button
                       type="button"
-                      className="min-h-11 px-2 text-red-300 underline disabled:opacity-40"
+                      className="min-h-11 px-2 text-danger underline disabled:opacity-40"
                       disabled={Boolean(busy)}
                       onClick={() =>
                         run(
@@ -247,7 +247,7 @@ export default function TestScreen() {
                   2. Create a one-time link
                 </Button>
                 {telegramLink && (
-                  <a href={telegramLink} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center rounded-xl border border-emerald-400 px-4 text-sm text-emerald-300">
+                  <a href={telegramLink} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center rounded-xl border border-accent px-4 text-sm text-accent-text">
                     3. Open Telegram and press Start (expires in 10 minutes)
                   </a>
                 )}
@@ -259,9 +259,6 @@ export default function TestScreen() {
           <History history={status.history} formatTime={formatTime} />
           <Button onClick={refresh} disabled={Boolean(busy)}>
             Refresh
-          </Button>
-          <Button disabled={Boolean(busy)} onClick={() => run("lock", () => api("/api/setup/session", "DELETE"))}>
-            Lock this screen
           </Button>
         </>
       )}

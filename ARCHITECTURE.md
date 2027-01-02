@@ -156,7 +156,7 @@ Versions that resolved together in a lockfile-only install on 2027-01-01 (not ye
 | tailwindcss | 4.3.3 (from your scaffold) |
 | drizzle-orm / drizzle-kit | 0.45.4 / 0.31.11 (1.0 is still beta) |
 | @neondatabase/serverless | 1.2.2 |
-| next-auth / @auth/drizzle-adapter | 5.0.0-beta.32 / 1.11.3 |
+| next-auth (no database adapter) | 5.0.0-beta.32 |
 | web-push | 4.0.0 (ES module) |
 | @upstash/qstash | 2.13.0 |
 | framer-motion / recharts / lucide-react | 15.1.0 / 3.11.3 / 1.98.0 |
@@ -166,7 +166,7 @@ Versions that resolved together in a lockfile-only install on 2027-01-01 (not ye
 
 Use Node 22 LTS or 24.
 
-**Auth.js (decision needed).** Auth.js v5 has never left beta, and the project is now maintenance-only under the Better Auth team. Its stable line is v4. Recommendation: `next-auth@5.0.0-beta.32`, pinned exactly, because it fits the App Router and you asked for Auth.js. Alternatives: v4.24.15 (stable) or Better Auth (a change to your stack).
+**Auth.js (approved; pinned in Phase 2).** Auth.js v5 has never left beta, and the project is now maintenance-only under the Better Auth team. Its stable line is v4. Recommendation: `next-auth@5.0.0-beta.32`, pinned exactly, because it fits the App Router and you asked for Auth.js. Alternatives: v4.24.15 (stable) or Better Auth (a change to your stack).
 
 `npm audit` reports 4 moderate findings, all from an old `esbuild` inside `drizzle-kit` (a development tool). Do not run `npm audit fix --force`; it downgrades drizzle-kit.
 
@@ -178,8 +178,7 @@ Every user-owned table has `user_id` (FK), `created_at`, `updated_at`.
 
 | Table | Key columns and constraints | Phase |
 |---|---|---|
-| users | email unique, name, image | 1 (minimal), 2 |
-| accounts | Auth.js provider link; sessions use JWT | 2 |
+| users | email unique, google_sub unique, name, image. Sessions are JWT cookies, so there is no accounts or session table | 1 (minimal), 2 |
 | user_settings | user_id PK, timezone, day_start, wake, bedtime, quiet hours, channel, personality, theme, privacy, daily limits | 2 |
 | push_subscriptions | endpoint unique, p256dh, auth (encrypted), device label, revoked_at | 1 |
 | telegram_connections | user_id unique, chat_id unique, revoked_at | 1 |

@@ -1,15 +1,17 @@
 import { createHash, createHmac } from "node:crypto";
 import { NextRequest } from "next/server";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import "./helpers.js";
 import { json, protectedRoute } from "../src/lib/api.js";
 import { decrypt, encrypt } from "../src/lib/crypto.js";
 import { isValidQstashSignature } from "../src/lib/notifications/queue.js";
-import { createSession, isValidSession, SESSION_SECONDS } from "../src/lib/setup-session.js";
+import { currentUser } from "../src/lib/session.js";
 import { subscriptionSchema } from "../src/lib/validation.js";
 
+// Auth.js itself needs the Next.js runtime. The policy it relies on is tested in auth.test.js.
+vi.mock("../src/lib/session.js", () => ({ currentUser: vi.fn() }));
+
 beforeAll(() => {
-  process.env.SETUP_SECRET = "test-setup-secret-0123456789";
   process.env.APP_URL = "https://kefi.example/";
   process.env.QSTASH_CURRENT_SIGNING_KEY = "current-key";
   process.env.QSTASH_NEXT_SIGNING_KEY = "next-key";
@@ -26,32 +28,24 @@ describe("encryption", () => {
   });
 });
 
-describe("setup session", () => {
-  it("accepts a fresh session and rejects expired or altered ones", () => {
-    const now = Date.now();
-    const session = createSession(now);
-    expect(isValidSession(session, now)).toBe(true);
-    expect(isValidSession(session, now + (SESSION_SECONDS + 1) * 1000)).toBe(false);
-    expect(isValidSession(`9${session}`, now)).toBe(false);
-    expect(isValidSession(undefined, now)).toBe(false);
-  });
-});
-
 describe("protected routes", () => {
-  const route = protectedRoute(async () => json({ ok: true }));
+  const route = protectedRoute(async (request, { userId }) => json({ userId }));
   const request = (method, headers = {}) =>
     new NextRequest("https://kefi.example/api/x", { method, headers: { host: "kefi.example", ...headers } });
+  const signedIn = { db: {}, user: { id: "user-1" } };
 
-  it("requires a session", async () => {
+  it("refuses visitors who are not signed in", async () => {
+    vi.mocked(currentUser).mockResolvedValue(null);
     expect((await route(request("GET"))).status).toBe(401);
+    expect((await route(request("POST", { origin: "https://kefi.example" }))).status).toBe(401);
   });
 
-  it("refuses cross-origin changes", async () => {
-    const cookie = `kefi_setup=${createSession()}`;
-    expect((await route(request("GET", { cookie }))).status).toBe(200);
-    expect((await route(request("POST", { cookie, origin: "https://evil.example" }))).status).toBe(403);
-    expect((await route(request("POST", { cookie }))).status).toBe(403);
-    expect((await route(request("POST", { cookie, origin: "https://kefi.example" }))).status).toBe(200);
+  it("hands the handler the signed-in user and refuses cross-origin changes", async () => {
+    vi.mocked(currentUser).mockResolvedValue(signedIn);
+    expect(await (await route(request("GET"))).json()).toEqual({ userId: "user-1" });
+    expect((await route(request("POST", { origin: "https://evil.example" }))).status).toBe(403);
+    expect((await route(request("POST"))).status).toBe(403);
+    expect((await route(request("POST", { origin: "https://kefi.example" }))).status).toBe(200);
   });
 });
 

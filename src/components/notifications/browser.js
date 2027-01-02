@@ -6,6 +6,10 @@ export async function api(path, method = "GET", body) {
     cache: "no-store",
   });
   const data = await response.json().catch(() => ({}));
+  // The session ended or the account is no longer allowed.
+  // A full navigation on purpose: it drops any private data held in memory.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  if (response.status === 401) window.location.assign("/signin");
   if (!response.ok) {
     const error = new Error(data.error ?? `Request failed (${response.status})`);
     error.status = response.status;

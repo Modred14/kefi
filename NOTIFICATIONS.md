@@ -1,4 +1,6 @@
-# Kefi notifications: setup and testing (Phase 1)
+# Kefi notifications: setup and testing
+
+Sign-in setup (needed before any of this works) is in AUTH.md.
 
 "Accepted by provider" means Apple or Telegram took the message. It does not prove your phone or watch showed it.
 
@@ -12,10 +14,10 @@
 
 ## 2. Local file
 
-In PowerShell, in the project folder:
+In Git Bash, in the project folder:
 
-```powershell
-if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
+```bash
+[ -f .env.local ] || cp .env.example .env.local
 npm run secrets
 ```
 
@@ -26,11 +28,11 @@ Keep these values. Changing `DATA_ENCRYPTION_KEY` or the VAPID keys means subscr
 
 ## 3. Database
 
-```powershell
+```bash
 npm run db:migrate
 ```
 
-This creates 7 tables and changes no existing ones. In Phase 1 your laptop and Vercel use the same database (Neon's main branch). A separate development branch comes in Phase 2.
+Migrations add tables and columns and never remove data. If your laptop and Vercel share one database, create a Neon branch as a backup first (Neon console, Branches, New branch).
 
 ## 4. Deploy and connect
 
@@ -48,8 +50,8 @@ This creates 7 tables and changes no existing ones. In Phase 1 your laptop and V
 
 1. Use iOS 16.4 or later (18.4 or later is better).
 2. Open `APP_URL` in Safari, tap Share, then Add to Home Screen. Keep "Open as Web App" on if shown.
-3. Open Kefi from the Home Screen and enter `SETUP_SECRET`.
-4. Tap **Enable notifications on this device**, then Allow.
+3. Open Kefi from the Home Screen and sign in with Google.
+4. Go to Settings, Channels and tests. Tap **Enable notifications on this device**, then Allow.
 5. In Settings, Notifications, Kefi: allow Lock Screen, Notification Centre, Banners and Sounds.
 6. Turn off Focus modes while testing.
 7. Telegram card: tap 1, then 2, then 3, and press **Start** in Telegram.

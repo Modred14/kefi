@@ -1,7 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { ConfigError } from "./env.js";
-import { isValidSession, SESSION_COOKIE } from "./setup-session.js";
+import { currentUser } from "./session.js";
 
 export const json = (data, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -31,25 +31,17 @@ export function errorResponse(error) {
   return json({ error: "Something went wrong. Check the server logs." }, 500);
 }
 
-/** Wraps a browser-facing route handler: session check, origin check, safe errors. */
+/**
+ * Wraps a browser-facing route handler: sign-in check, origin check, safe errors.
+ * The handler gets the database and the signed-in user's id. Queries must filter by it.
+ */
 export function protectedRoute(handler) {
   return async (request) => {
     try {
-      const session = request.cookies.get(SESSION_COOKIE)?.value;
-      if (!isValidSession(session)) throw new ApiError(401, "Enter your setup secret to continue");
+      const current = await currentUser();
+      if (!current) throw new ApiError(401, "Sign in to continue");
       assertSameOrigin(request);
-      return await handler(request);
-    } catch (error) {
-      return errorResponse(error);
-    }
-  };
-}
-
-export function publicMutation(handler) {
-  return async (request) => {
-    try {
-      assertSameOrigin(request);
-      return await handler(request);
+      return await handler(request, { db: current.db, userId: current.user.id });
     } catch (error) {
       return errorResponse(error);
     }
